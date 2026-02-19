@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portless — Named URLs for Local Dev</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0b;
+            --surface: #111113;
+            --surface-2: #1a1a1e;
+            --border: #2a2a2e;
+            --text: #ededef;
+            --text-dim: #8a8a8e;
+            --accent: #3b82f6;
+            --accent-glow: rgba(59, 130, 246, 0.15);
+            --green: #22c55e;
+            --red: #ef4444;
+            --yellow: #eab308;
+            --mono: 'JetBrains Mono', monospace;
+            --sans: 'Inter', -apple-system, sans-serif;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: var(--sans);
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Nav */
+        nav {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+            background: rgba(10, 10, 11, 0.8);
+            border-bottom: 1px solid var(--border);
+        }
+        .nav-inner {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 2rem;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .logo {
+            font-family: var(--mono);
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: var(--text);
+            text-decoration: none;
+        }
+        .logo span { color: var(--accent); }
+        .nav-links { display: flex; gap: 2rem; align-items: center; }
+        .nav-links a {
+            color: var(--text-dim);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+        .nav-links a:hover { color: var(--text); }
+        .nav-cta {
+            background: var(--text) !important;
+            color: var(--bg) !important;
+            padding: 0.45rem 1.1rem;
+            border-radius: 6px;
+            font-weight: 600 !important;
+            font-size: 0.85rem !important;
+        }
+
+        /* Hero */
+        .hero {
+            padding: 10rem 2rem 6rem;
+            text-align: center;
+            position: relative;
+        }
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, var(--accent-glow), transparent 70%);
+            pointer-events: none;
+        }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 100px;
+            padding: 0.4rem 1rem;
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            margin-bottom: 2rem;
+        }
+        .badge-dot {
+            width: 6px;
+            height: 6px;
+            background: var(--green);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+        h1 {
+            font-size: clamp(2.8rem, 6vw, 4.5rem);
+            font-weight: 800;
+            line-height: 1.1;
+            letter-spacing: -0.03em;
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+        h1 .highlight {
+            background: linear-gradient(135deg, var(--accent), #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .hero-sub {
+            font-size: 1.2rem;
+            color: var(--text-dim);
+            max-width: 540px;
+            margin: 0 auto 3rem;
+            line-height: 1.7;
+        }
+
+        /* Install block */
+        .install-block {
+            display: inline-flex;
+            align-items: center;
+            gap: 1rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 0.8rem 1.2rem 0.8rem 1.5rem;
+            font-family: var(--mono);
+            font-size: 0.95rem;
+            margin-bottom: 1rem;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+        .install-block:hover { border-color: var(--accent); }
+        .install-block .prompt { color: var(--text-dim); }
+        .install-block .cmd { color: var(--green); }
+        .copy-btn {
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            color: var(--text-dim);
+            padding: 0.3rem 0.6rem;
+            border-radius: 5px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            font-family: var(--sans);
+            transition: all 0.2s;
+        }
+        .copy-btn:hover { color: var(--text); border-color: var(--text-dim); }
+
+        /* Terminal Demo */
+        .terminal-section {
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 0 2rem 6rem;
+        }
+        .terminal {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+        }
+        .terminal-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 14px 16px;
+            background: var(--surface-2);
+            border-bottom: 1px solid var(--border);
+        }
+        .terminal-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+        .terminal-dot.r { background: #ff5f57; }
+        .terminal-dot.y { background: #febc2e; }
+        .terminal-dot.g { background: #28c840; }
+        .terminal-title {
+            flex: 1;
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            font-family: var(--sans);
+        }
+        .terminal-body {
+            padding: 1.5rem;
+            font-family: var(--mono);
+            font-size: 0.85rem;
+            line-height: 1.8;
+        }
+        .terminal-body .line { display: flex; gap: 0.5rem; }
+        .terminal-body .prompt { color: var(--accent); }
+        .terminal-body .comment { color: #555; }
+        .terminal-body .output { color: var(--green); padding-left: 1.5rem; }
+        .terminal-body .dim { color: var(--text-dim); }
+
+        /* Before/After */
+        .comparison {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 4rem 2rem 6rem;
+        }
+        .comparison h2 {
+            text-align: center;
+            font-size: 2rem;
+            margin-bottom: 3rem;
+            font-weight: 700;
+        }
+        .compare-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+        .compare-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+        }
+        .compare-card.before { border-color: rgba(239, 68, 68, 0.3); }
+        .compare-card.after { border-color: rgba(34, 197, 94, 0.3); }
+        .compare-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 1.5rem;
+        }
+        .compare-card.before .compare-label { color: var(--red); }
+        .compare-card.after .compare-label { color: var(--green); }
+        .compare-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+            color: var(--text-dim);
+            line-height: 1.5;
+        }
+        .compare-icon { font-size: 1rem; flex-shrink: 0; margin-top: 2px; }
+
+        /* Features */
+        .features {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 4rem 2rem 6rem;
+        }
+        .features h2 {
+            text-align: center;
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            font-weight: 700;
+        }
+        .features-sub {
+            text-align: center;
+            color: var(--text-dim);
+            margin-bottom: 3.5rem;
+            font-size: 1.05rem;
+        }
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.2rem;
+        }
+        .feature-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.8rem;
+            transition: border-color 0.2s;
+        }
+        .feature-card:hover { border-color: var(--text-dim); }
+        .feature-icon {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        .feature-card h3 {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+        .feature-card p {
+            font-size: 0.85rem;
+            color: var(--text-dim);
+            line-height: 1.6;
+        }
+
+        /* How it works */
+        .how-section {
+            max-width: 700px;
+            margin: 0 auto;
+            padding: 4rem 2rem 6rem;
+        }
+        .how-section h2 {
+            text-align: center;
+            font-size: 2rem;
+            margin-bottom: 3rem;
+            font-weight: 700;
+        }
+        .step {
+            display: flex;
+            gap: 1.5rem;
+            margin-bottom: 2.5rem;
+            align-items: flex-start;
+        }
+        .step-num {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: var(--accent);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+        .step-content h3 {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 0.3rem;
+        }
+        .step-content p {
+            color: var(--text-dim);
+            font-size: 0.9rem;
+        }
+        .step-content code {
+            font-family: var(--mono);
+            background: var(--surface);
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            color: var(--green);
+        }
+
+        /* CTA */
+        .cta-section {
+            text-align: center;
+            padding: 6rem 2rem 8rem;
+            position: relative;
+        }
+        .cta-section::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 500px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.08), transparent 70%);
+            pointer-events: none;
+        }
+        .cta-section h2 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+        }
+        .cta-section p {
+            color: var(--text-dim);
+            font-size: 1.1rem;
+            margin-bottom: 2.5rem;
+        }
+        .cta-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+        }
+        .btn {
+            padding: 0.75rem 1.8rem;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: var(--text);
+            color: var(--bg);
+        }
+        .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+        .btn-secondary {
+            background: var(--surface);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+        .btn-secondary:hover { border-color: var(--text-dim); }
+
+        /* Footer */
+        footer {
+            border-top: 1px solid var(--border);
+            padding: 2rem;
+            text-align: center;
+            color: var(--text-dim);
+            font-size: 0.8rem;
+        }
+        footer a { color: var(--accent); text-decoration: none; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .compare-grid, .features-grid { grid-template-columns: 1fr; }
+            .nav-links a:not(.nav-cta) { display: none; }
+            .cta-buttons { flex-direction: column; align-items: center; }
+        }
+    </style>
+</head>
+<body>
+
+<nav>
+    <div class="nav-inner">
+        <a href="#" class="logo"><span>~</span> portless</a>
+        <div class="nav-links">
+            <a href="#features">Features</a>
+            <a href="#how">How it works</a>
+            <a href="https://github.com/vercel-labs/portless">GitHub</a>
+            <a href="#install" class="nav-cta">Install</a>
+        </div>
+    </div>
+</nav>
+
+<section class="hero">
+    <div class="badge">
+        <span class="badge-dot"></span>
+        1,400+ stars this week · Open Source
+    </div>
+    <h1>Stop memorizing<br><span class="highlight">port numbers</span></h1>
+    <p class="hero-sub">
+        Give every dev server a stable, named <code style="font-family:var(--mono);background:var(--surface-2);padding:0.15rem 0.5rem;border-radius:4px;font-size:0.95rem;">.localhost</code> URL. 
+        No config files. No conflicts. Works with any framework.
+    </p>
+    <div id="install" class="install-block" onclick="copyInstall()">
+        <span><span class="prompt">$</span> <span class="cmd">npm install -g portless</span></span>
+        <button class="copy-btn" id="copyBtn">Copy</button>
+    </div>
+</section>
+
+<section class="terminal-section">
+    <div class="terminal">
+        <div class="terminal-bar">
+            <div class="terminal-dot r"></div>
+            <div class="terminal-dot y"></div>
+            <div class="terminal-dot g"></div>
+            <div class="terminal-title">Terminal</div>
+            <div style="width:36px"></div>
+        </div>
+        <div class="terminal-body">
+            <div class="line"><span class="comment"># Before: which port was that again?</span></div>
+            <div class="line"><span class="prompt">$</span> <span class="dim">next dev</span></div>
+            <div class="output dim" style="text-decoration: line-through;">→ http://localhost:3000</div>
+            <br>
+            <div class="line"><span class="comment"># After: just use the name</span></div>
+            <div class="line"><span class="prompt">$</span> <span>portless myapp next dev</span></div>
+            <div class="output">→ http://myapp.localhost:1355 ✓</div>
+            <br>
+            <div class="line"><span class="prompt">$</span> <span>portless api.myapp pnpm start</span></div>
+            <div class="output">→ http://api.myapp.localhost:1355 ✓</div>
+            <br>
+            <div class="line"><span class="prompt">$</span> <span>portless docs next dev</span></div>
+            <div class="output">→ http://docs.localhost:1355 ✓</div>
+        </div>
+    </div>
+</section>
+
+<section class="comparison">
+    <h2>The difference</h2>
+    <div class="compare-grid">
+        <div class="compare-card before">
+            <div class="compare-label">❌ Without Portless</div>
+            <div class="compare-item"><span class="compare-icon">💥</span> Port conflicts — EADDRINUSE every other day</div>
+            <div class="compare-item"><span class="compare-icon">🤔</span> "Was the API on 3001 or 8080?"</div>
+            <div class="compare-item"><span class="compare-icon">🍪</span> Cookies bleed between apps on localhost</div>
+            <div class="compare-item"><span class="compare-icon">🤖</span> AI agents guess the wrong port</div>
+            <div class="compare-item"><span class="compare-icon">🔗</span> Hardcoded ports in CORS, OAuth, .env</div>
+            <div class="compare-item"><span class="compare-icon">📜</span> Browser history is a mess of :3000</div>
+        </div>
+        <div class="compare-card after">
+            <div class="compare-label">✅ With Portless</div>
+            <div class="compare-item"><span class="compare-icon">🏷️</span> Every service gets a stable, named URL</div>
+            <div class="compare-item"><span class="compare-icon">⚡</span> Zero config — one command, done</div>
+            <div class="compare-item"><span class="compare-icon">🔒</span> Cookies scoped per app, no leaks</div>
+            <div class="compare-item"><span class="compare-icon">🤖</span> Agents use names, not port guesses</div>
+            <div class="compare-item"><span class="compare-icon">♾️</span> URLs never change — bookmarks survive</div>
+            <div class="compare-item"><span class="compare-icon">🔐</span> Optional HTTPS/2 with auto-certs</div>
+        </div>
+    </div>
+</section>
+
+<section class="features" id="features">
+    <h2>Built for modern dev</h2>
+    <p class="features-sub">Everything you need, nothing you don't.</p>
+    <div class="features-grid">
+        <div class="feature-card">
+            <div class="feature-icon">⚡</div>
+            <h3>Zero Config</h3>
+            <p>Wrap any command with <code style="font-family:var(--mono);font-size:0.8rem">portless &lt;name&gt;</code>. Works with Next.js, Vite, Nuxt, Express — anything.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">🔐</div>
+            <h3>HTTPS/2 Built In</h3>
+            <p>One flag for auto-generated certs, trusted by your system. HTTP/2 multiplexing makes unbundled dev servers fly.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">🏗️</div>
+            <h3>Monorepo Ready</h3>
+            <p>Subdomains for free: <code style="font-family:var(--mono);font-size:0.8rem">api.myapp</code>, <code style="font-family:var(--mono);font-size:0.8rem">docs.myapp</code>, <code style="font-family:var(--mono);font-size:0.8rem">admin.myapp</code>. Each gets its own URL.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">🤖</div>
+            <h3>Agent Friendly</h3>
+            <p>AI coding agents guess wrong ports constantly. Named URLs give them a stable target that never changes.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">🪶</div>
+            <h3>Lightweight Proxy</h3>
+            <p>A single daemon on port 1355 routes by hostname. Auto-starts, auto-stops. No Docker, no /etc/hosts hacks.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">👥</div>
+            <h3>Team URLs</h3>
+            <p>Share "myapp.localhost:1355" — everyone on the team uses the same URL. No more "what port are you on?"</p>
+        </div>
+    </div>
+</section>
+
+<section class="how-section" id="how">
+    <h2>Three steps. That's it.</h2>
+    <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-content">
+            <h3>Install</h3>
+            <p><code>npm install -g portless</code></p>
+        </div>
+    </div>
+    <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-content">
+            <h3>Prefix your dev command</h3>
+            <p><code>portless myapp next dev</code></p>
+        </div>
+    </div>
+    <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-content">
+            <h3>Open your named URL</h3>
+            <p>Visit <code>http://myapp.localhost:1355</code> — forever.</p>
+        </div>
+    </div>
+</section>
+
+<section class="cta-section">
+    <h2>Never type a port number again.</h2>
+    <p>Open source. MIT licensed. Made by Vercel Labs.</p>
+    <div class="cta-buttons">
+        <a href="https://github.com/vercel-labs/portless" class="btn btn-primary">
+            ⭐ Star on GitHub
+        </a>
+        <a href="https://github.com/vercel-labs/portless#quick-start" class="btn btn-secondary">
+            Read the Docs →
+        </a>
+    </div>
+</section>
+
+<footer>
+    <p>Built by <a href="https://github.com/vercel-labs">Vercel Labs</a> · <a href="https://github.com/vercel-labs/portless/blob/main/LICENSE">MIT License</a> · Product page by Enzo ⚙️</p>
+</footer>
+
+<script>
+function copyInstall() {
+    navigator.clipboard.writeText('npm install -g portless');
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 2000);
+}
+</script>
+
+</body>
+</html>
